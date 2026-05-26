@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NB Bot — Discord Coin System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d14;
+    --surface: #13131f;
+    --card: #1a1a2e;
+    --border: #2a2a45;
+    --accent: #7c5cfc;
+    --accent2: #00d4aa;
+    --gold: #f5c542;
+    --text: #e8e8f0;
+    --muted: #7878a0;
+    --glow: rgba(124, 92, 252, 0.35);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.1s ease;
+    mix-blend-mode: screen;
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.12s ease;
+    opacity: 0.5;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,92,252,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,92,252,0.04) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+    animation: float 8s ease-in-out infinite;
+  }
+  .orb1 { width: 400px; height: 400px; background: rgba(124,92,252,0.12); top: -100px; left: -100px; animation-delay: 0s; }
+  .orb2 { width: 300px; height: 300px; background: rgba(0,212,170,0.08); bottom: 100px; right: -50px; animation-delay: 3s; }
+  .orb3 { width: 200px; height: 200px; background: rgba(245,197,66,0.06); top: 50%; left: 40%; animation-delay: 5s; }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px) scale(1); }
+    50% { transform: translateY(-20px) scale(1.05); }
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 60px;
+    backdrop-filter: blur(20px);
+    background: rgba(13,13,20,0.6);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 20px var(--glow);
+  }
+  .nav-logo span { color: var(--accent2); }
+  nav ul { list-style: none; display: flex; gap: 32px; }
+  nav ul a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  nav ul a:hover { color: var(--text); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 120px 40px 80px;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(124,92,252,0.12);
+    border: 1px solid rgba(124,92,252,0.3);
+    border-radius: 100px;
+    padding: 6px 18px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    margin-bottom: 32px;
+    animation: fadeUp 0.6s ease both;
+    letter-spacing: 0.1em;
+  }
+  .hero-badge::before { content: '●'; font-size: 0.5rem; animation: pulse 1.5s ease infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  h1 {
+    font-size: clamp(3rem, 8vw, 7rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  h1 .line1 { display: block; color: var(--text); }
+  h1 .line2 {
+    display: block;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    margin: 28px auto 48px;
+    max-width: 480px;
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    font-weight: 400;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .hero-cta {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #5a3de8);
+    color: white;
+    border: none;
+    padding: 14px 36px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: none;
+    text-decoration: none;
+    box-shadow: 0 0 30px rgba(124,92,252,0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 50px rgba(124,92,252,0.6);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 14px 36px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: none;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* STATS */
+  .stats {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin: 0 auto 100px;
+    max-width: 700px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--surface);
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+  .stat {
+    flex: 1;
+    padding: 28px 24px;
+    text-align: center;
+    border-right: 1px solid var(--border);
+  }
+  .stat:last-child { border-right: none; }
+  .stat-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--accent2);
+    display: block;
+  }
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 4px;
+  }
+
+  /* SECTION */
+  section {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 40px 120px;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+  .section-sub {
+    color: var(--muted);
+    font-size: 1rem;
+    max-width: 500px;
+    line-height: 1.7;
+    margin-bottom: 60px;
+  }
+
+  /* COMMANDS GRID */
+  .commands-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+  }
+
+  .cmd-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .cmd-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(124,92,252,0.06), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .cmd-card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 8px 40px rgba(124,92,252,0.15); }
+  .cmd-card:hover::before { opacity: 1; }
+
+  .cmd-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    margin-bottom: 16px;
+  }
+
+  .cmd-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .cmd-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+  .cmd-syntax {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--accent2);
+    word-break: break-all;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HOW IT WORKS */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    background: var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .step {
+    background: var(--surface);
+    padding: 44px 36px;
+    position: relative;
+  }
+  .step-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 3rem;
+    font-weight: 700;
+    color: rgba(124,92,252,0.15);
+    line-height: 1;
+    margin-bottom: 24px;
+  }
+  .step-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .step-desc { color: var(--muted); font-size: 0.88rem; line-height: 1.7; }
+
+  /* COIN INFO */
+  .coin-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px;
+    display: flex;
+    gap: 60px;
+    align-items: center;
+  }
+  .coin-visual {
+    flex-shrink: 0;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), #e0a020);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3.5rem;
+    box-shadow: 0 0 60px rgba(245,197,66,0.3);
+    animation: spin-coin 6s ease-in-out infinite;
+  }
+  @keyframes spin-coin {
+    0%,100% { transform: rotateY(0deg); box-shadow: 0 0 60px rgba(245,197,66,0.3); }
+    50% { transform: rotateY(360deg); box-shadow: 0 0 80px rgba(245,197,66,0.5); }
+  }
+  .coin-info h3 { font-size: 1.5rem; font-weight: 800; margin-bottom: 12px; }
+  .coin-info p { color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+  .coin-features { display: flex; flex-direction: column; gap: 10px; }
+  .coin-feat {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.88rem; color: var(--text);
+  }
+  .coin-feat::before { content: '✓'; color: var(--accent2); font-weight: 700; }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 40px 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  .footer-logo {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 1rem;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Scroll reveal */
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  @media (max-width: 768px) {
+    nav { padding: 16px 24px; }
+    nav ul { display: none; }
+    section { padding: 0 20px 80px; }
+    .stats { flex-wrap: wrap; max-width: 100%; margin: 0 20px 80px; }
+    .steps { grid-template-columns: 1fr; }
+    .coin-box { flex-direction: column; text-align: center; padding: 32px; gap: 32px; }
+    footer { flex-direction: column; gap: 12px; text-align: center; padding: 32px 24px; }
+    .hero { padding: 100px 24px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="ring"></div>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<nav>
+  <div class="nav-logo">NB<span>Bot</span></div>
+  <ul>
+    <li><a href="#commands">Commands</a></li>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#coins">Coins</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">Discord Bot — Sistem Koin NB</div>
+  <h1>
+    <span class="line1">Kelola Koin</span>
+    <span class="line2">Server-mu.</span>
+  </h1>
+  <p class="hero-sub">
+    NB Bot hadir dengan sistem koin lengkap — cek saldo, kirim koin, kerja harian, leaderboard, dan masih banyak lagi. Semua dalam satu bot.
+  </p>
+  <div class="hero-cta">
+    <a href="#commands" class="btn-primary">Lihat Commands</a>
+    <a href="#how" class="btn-outline">Cara Pakai</a>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat">
+    <span class="stat-num">7</span>
+    <div class="stat-label">Commands</div>
+  </div>
+  <div class="stat">
+    <span class="stat-num">24/7</span>
+    <div class="stat-label">Online</div>
+  </div>
+  <div class="stat">
+    <span class="stat-num">∞</span>
+    <div class="stat-label">Koin Tersedia</div>
+  </div>
+</div>
+
+<!-- COMMANDS -->
+<section id="commands">
+  <div class="reveal">
+    <div class="section-label">// commands</div>
+    <h2 class="section-title">Semua yang bisa dilakukan NB Bot</h2>
+    <p class="section-sub">Prefix: <code style="color:var(--accent2);font-family:'Space Mono',monospace">!NB</code> — ketik command di server Discord kamu.</p>
+  </div>
+
+  <div class="commands-grid reveal">
+
+    <div class="cmd-card">
+      <div class="cmd-icon" style="background:rgba(245,197,66,0.12); color:var(--gold);">🪙</div>
+      <div class="cmd-name">Cek Saldo</div>
+      <div class="cmd-desc">Cek jumlah koin NB yang kamu miliki saat ini.</div>
+      <div class="cmd-syntax">!NB Balance</div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-icon" style="background:rgba(0,212,170,0.12); color:var(--accent2);">🎁</div>
+      <div class="cmd-name">Kirim Koin</div>
+      <div class="cmd-desc">Kirimkan koin NB ke pengguna lain di server.</div>
+      <div class="cmd-syntax">!NB Give @user &lt;amount&gt;</div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-icon" style="background:rgba(124,92,252,0.12); color:var(--accent);">💼</div>
+      <div class="cmd-name">NB Work</div>
+      <div class="cmd-desc">Kerja untuk mendapatkan koin NB secara rutin.</div>
+      <div class="cmd-syntax">!NB work</div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-icon" style="background:rgba(255,100,100,0.12); color:#ff7070;">🏆</div>
+      <div class="cmd-name">Leaderboard</div>
+      <div class="cmd-desc">Tampilkan daftar pengguna terkaya di server.</div>
+      <div class="cmd-syntax">!NB Leaderboard</div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-icon" style="background:rgba(245,197,66,0.12); color:var(--gold);">🎀</div>
+      <div class="cmd-name">Daily Reward</div>
+      <div class="cmd-desc">Klaim hadiah koin harian kamu setiap hari.</div>
+      <div class="cmd-syntax">!NB Daily</div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-icon" style="background:rgba(0,212,170,0.12); color:var(--accent2);">📊</div>
+      <div class="cmd-name">Status</div>
+      <div class="cmd-desc">Lihat status akun & informasi aktivitas kamu.</div>
+      <div class="cmd-syntax">!NB status</div>
+    </div>
+
+    <div class="cmd-card" style="grid-column: 1 / -1; max-width: 420px;">
+      <div class="cmd-icon" style="background:rgba(124,92,252,0.12); color:var(--accent);">❓</div>
+      <div class="cmd-name">Help NB</div>
+      <div class="cmd-desc">Tampilkan semua command NB yang tersedia.</div>
+      <div class="cmd-syntax">!help NB</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="reveal">
+    <div class="section-label">// how it works</div>
+    <h2 class="section-title">Cara Kerja NB Bot</h2>
+    <p class="section-sub">Tiga langkah mudah untuk mulai menggunakan sistem koin di server Discord kamu.</p>
+  </div>
+  <div class="steps reveal">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-title">Bot Bergabung</div>
+      <div class="step-desc">Setiap member yang bergabung ke server otomatis mendapatkan koin awal lewat sistem <code style="color:var(--accent2);font-size:0.82rem">$onJoined</code>.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-title">Kumpulkan Koin</div>
+      <div class="step-desc">Gunakan <code style="color:var(--accent2);font-size:0.82rem">!NB work</code> & <code style="color:var(--accent2);font-size:0.82rem">!NB Daily</code> secara rutin untuk terus mendapatkan koin NB.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-title">Bersaing & Berbagi</div>
+      <div class="step-desc">Kirimi koin ke temanmu dan bersaing di Leaderboard untuk jadi yang terkaya di server!</div>
+    </div>
+  </div>
+</section>
+
+<!-- COINS -->
+<section id="coins">
+  <div class="coin-box reveal">
+    <div class="coin-visual">🪙</div>
+    <div class="coin-info">
+      <h3>Sistem Koin NB</h3>
+      <p>Koin NB adalah mata uang virtual di server Discord kamu. Kumpulkan, kirim, dan dominasi leaderboard!</p>
+      <div class="coin-features">
+        <div class="coin-feat">Koin otomatis saat member baru join</div>
+        <div class="coin-feat">Klaim hadiah harian setiap hari</div>
+        <div class="coin-feat">Kirim koin ke sesama member</div>
+        <div class="coin-feat">Leaderboard real-time</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">NBBot</div>
+  <div>Dibuat dengan ❤️ untuk server Discord — Sistem Koin NB</div>
+  <div style="font-family:'Space Mono',monospace; color:var(--accent)">!NB help</div>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+  function animCursor() {
+    cursor.style.left = mx - 6 + 'px'; cursor.style.top = my - 6 + 'px';
+    rx += (mx - rx) * 0.15; ry += (my - ry) * 0.15;
+    ring.style.left = rx - 18 + 'px'; ring.style.top = ry - 18 + 'px';
+    requestAnimationFrame(animCursor);
+  }
+  animCursor();
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 100);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => io.observe(el));
+
+  // Stagger cards
+  document.querySelectorAll('.cmd-card').forEach((card, i) => {
+    card.style.transitionDelay = i * 0.05 + 's';
+    card.classList.add('reveal');
+    new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.1 }).observe(card);
+  });
+</script>
+</body>
+</html>
